@@ -66,7 +66,7 @@ export function daysInMonth(year: number, month: number): number {
 export function formatDisplay(iso: string): string {
   const { y, m, d } = parseISODate(iso);
   const dt = new Date(Date.UTC(y, m - 1, d));
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat('es-CO', {
     timeZone: 'UTC',
     day: 'numeric',
     month: 'short',

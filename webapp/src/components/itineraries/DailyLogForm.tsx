@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 
@@ -8,17 +8,37 @@ import { todayISO } from '@/lib/itineraries/dates';
 import type { LogField } from '@/lib/itineraries/types';
 
 const labels: Record<LogField, string> = {
-  photo: 'Photo',
-  notes: 'Notes',
-  actions: 'Actions',
-  issues: 'Issues',
-  heightCm: 'Height (cm)',
-  nodes: 'Nodes',
-  wateringMl: 'Watering (ml)',
-  ph: 'pH',
+  photo: 'Foto',
+  notes: 'Notas',
+  actions: 'Acciones realizadas',
+  issues: 'Observaciones',
+  heightCm: 'Altura',
+  nodes: 'Nudos',
+  wateringMl: 'Riego',
+  ph: 'pH del agua',
   ec: 'EC',
-  tempC: 'Temperature (°C)',
-  humidityPct: 'Humidity (%)',
+  tempC: 'Temperatura',
+  humidityPct: 'Humedad',
+};
+
+const icons: Partial<Record<LogField, string>> = {
+  heightCm: '📏',
+  nodes: '🌿',
+  wateringMl: '💧',
+  ph: '🧪',
+  ec: '〰️',
+  tempC: '🌡️',
+  humidityPct: '💦',
+};
+
+const units: Partial<Record<LogField, string>> = {
+  heightCm: 'cm',
+  nodes: '',
+  wateringMl: 'ml',
+  ph: '',
+  ec: '',
+  tempC: '°C',
+  humidityPct: '%',
 };
 
 const numericFields: LogField[] = ['heightCm', 'nodes', 'wateringMl', 'ph', 'ec', 'tempC', 'humidityPct'];
@@ -80,7 +100,7 @@ export function DailyLogForm({
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || 'Could not save the log');
-      toast('Log saved', { autoClose: 1600 });
+      toast('Registro guardado 🌱', { autoClose: 1600 });
       setNotes('');
       setSelectedActions([]);
       setSelectedIssues([]);
@@ -88,77 +108,101 @@ export function DailyLogForm({
       setFile(null);
       router.refresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not save the log');
+      toast.error(error instanceof Error ? error.message : 'No se pudo guardar');
     } finally {
       setSaving(false);
     }
   }
 
+  const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : ''), [file]);
+
   return (
-    <form onSubmit={submit} className="bg-white shadow rounded-lg p-4 space-y-4">
-      <label className="block text-sm font-medium text-gray-700">
-        Date
-        <input type="date" value={logDate} onChange={(event) => setLogDate(event.target.value)} required />
-      </label>
-      {numericFields.filter((field) => logFields.includes(field)).map((field) => (
-        <label key={field} className="block text-sm font-medium text-gray-700">
-          {labels[field]}
-          <input
-            type="number"
-            step="any"
-            inputMode="decimal"
-            value={numbers[field] ?? ''}
-            onChange={(event) => setNumbers((current) => ({ ...current, [field]: event.target.value }))}
-          />
-        </label>
-      ))}
-      {logFields.includes('actions') && (
-        <fieldset>
-          <legend className="text-sm font-medium text-gray-700 mb-2">{labels.actions}</legend>
-          <div className="flex flex-wrap gap-2">
-            {actions.map((action) => (
-              <button
-                key={action}
-                type="button"
-                onClick={() => toggle(selectedActions, action, setSelectedActions)}
-                className={`px-3 min-h-[44px] rounded-full border text-sm ${selectedActions.includes(action) ? 'bg-teal-600 text-white border-teal-600' : 'bg-white'}`}
-              >
-                {action}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      )}
-      {logFields.includes('issues') && (
-        <fieldset>
-          <legend className="text-sm font-medium text-gray-700 mb-2">{labels.issues}</legend>
-          <div className="flex flex-wrap gap-2">
-            {issues.map((issue) => (
-              <button
-                key={issue}
-                type="button"
-                onClick={() => toggle(selectedIssues, issue, setSelectedIssues)}
-                className={`px-3 min-h-[44px] rounded-full border text-sm ${selectedIssues.includes(issue) ? 'bg-amber-600 text-white border-amber-600' : 'bg-white'}`}
-              >
-                {issue}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      )}
+    <form onSubmit={submit} className="it-card overflow-hidden">
       {logFields.includes('photo') && (
-        <label className="block text-sm font-medium text-gray-700">
-          {labels.photo}
-          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="mt-1 block w-full text-sm" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+        <label className="relative block h-52 cursor-pointer bg-mist">
+          {previewUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={previewUrl} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <span className="flex h-full items-center justify-center text-sm text-forest/70">Toca para cambiar la foto</span>
+          )}
+          <span className="absolute bottom-3 right-3 flex h-12 w-12 items-center justify-center rounded-full bg-leaf text-xl text-white shadow-card">📷</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
         </label>
       )}
-      {logFields.includes('notes') && (
-        <label className="block text-sm font-medium text-gray-700">
-          {labels.notes}
-          <textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="What happened today" />
+      <div className="space-y-4 p-4">
+        <label className="block text-sm font-semibold text-forest">
+          Fecha
+          <input type="date" value={logDate} onChange={(event) => setLogDate(event.target.value)} required />
         </label>
-      )}
-      <button type="submit" className="btn w-full min-h-[44px]" disabled={saving}>{saving ? 'Saving…' : 'Save log'}</button>
+        <div className="grid grid-cols-2 gap-3">
+          {numericFields.filter((field) => logFields.includes(field)).map((field) => (
+            <label key={field} className="it-card p-3 text-sm">
+              <span className="flex items-center gap-2 text-[#616161]">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-mist">{icons[field]}</span>
+                {labels[field]}
+              </span>
+              <span className="mt-2 flex items-baseline gap-1">
+                <input
+                  type="number"
+                  step="any"
+                  inputMode="decimal"
+                  value={numbers[field] ?? ''}
+                  onChange={(event) => setNumbers((current) => ({ ...current, [field]: event.target.value }))}
+                  className="!border-0 !p-0 !shadow-none !ring-0 text-2xl font-extrabold text-leaf"
+                  placeholder="—"
+                />
+                <span className="text-xs text-[#9e9e9e]">{units[field]}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {logFields.includes('actions') && (
+          <fieldset>
+            <legend className="mb-2 text-xs font-bold uppercase tracking-wide text-[#757575]">{labels.actions}</legend>
+            <div className="flex flex-wrap gap-2">
+              {actions.map((action) => (
+                <button
+                  key={action}
+                  type="button"
+                  onClick={() => toggle(selectedActions, action, setSelectedActions)}
+                  className={`min-h-[44px] rounded-full border px-3 text-sm font-semibold ${selectedActions.includes(action) ? 'border-leaf bg-leaf text-white' : 'border-[#d5e0d5] bg-white text-[#424242]'}`}
+                >
+                  {action}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {logFields.includes('issues') && (
+          <fieldset>
+            <legend className="mb-2 text-xs font-bold uppercase tracking-wide text-[#757575]">{labels.issues}</legend>
+            <div className="flex flex-wrap gap-2">
+              {issues.map((issue) => {
+                const alert = /amarill|plaga|phyt|heil|stenoma|antracn/i.test(issue);
+                const on = selectedIssues.includes(issue);
+                return (
+                  <button
+                    key={issue}
+                    type="button"
+                    onClick={() => toggle(selectedIssues, issue, setSelectedIssues)}
+                    className={`min-h-[44px] rounded-full border px-3 text-sm font-semibold ${on ? (alert ? 'border-amber-500 bg-amber-500 text-white' : 'border-leaf bg-mist text-forest') : 'border-[#d5e0d5] bg-white text-[#424242]'}`}
+                  >
+                    {issue}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
+        {logFields.includes('notes') && (
+          <label className="block text-sm font-semibold text-forest">
+            Notas
+            <textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Qué pasó hoy" />
+          </label>
+        )}
+        <button type="submit" className="it-btn w-full text-base" disabled={saving}>{saving ? 'Guardando…' : '✓ Guardar registro'}</button>
+      </div>
     </form>
   );
 }

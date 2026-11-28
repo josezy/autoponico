@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 
 const links = [
   { href: '/', label: 'Dashboard', match: (path: string) => path === '/' },
-  { href: '/itineraries', label: 'Itineraries', match: (path: string) => path.startsWith('/itineraries') },
+  { href: '/itineraries', label: 'Itinerarios', match: (path: string) => path.startsWith('/itineraries') },
 ];
 
 export function AppNav() {
@@ -21,7 +21,7 @@ export function AppNav() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`px-3 py-2 rounded-md text-sm font-medium min-h-[44px] inline-flex items-center ${active ? 'bg-teal-600 text-white' : 'text-gray-700 hover:bg-gray-100'}`}
+                className={`px-3 py-2 rounded-full text-sm font-semibold min-h-[44px] inline-flex items-center ${active ? 'bg-leaf text-white' : 'text-gray-700 hover:bg-mist'}`}
               >
                 {link.label}
               </Link>

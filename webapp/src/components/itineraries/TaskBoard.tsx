@@ -39,10 +39,10 @@ export function TaskBoard({
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || 'Could not update the task');
-      toast(status === 'done' ? 'Task checked off' : status === 'skipped' ? 'Task skipped' : 'Task reopened', { autoClose: 1600 });
+      toast(status === 'done' ? 'Listo 🌱' : status === 'skipped' ? 'Tarea omitida' : 'Tarea reabierta', { autoClose: 1600 });
       router.refresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not update the task');
+      toast.error(error instanceof Error ? error.message : 'No se pudo actualizar');
     } finally {
       setPendingId(null);
     }
@@ -58,33 +58,33 @@ export function TaskBoard({
         const busy = pendingId === task.id;
         const closed = task.status !== 'pending';
         return (
-          <li key={task.id} className={`rounded-lg border bg-white p-3 ${task.status === 'pending' ? 'border-l-4 border-l-teal-600' : 'border-gray-200 opacity-80'}`}>
+          <li key={task.id} className={`it-card p-4 ${task.status === 'pending' ? 'border-l-4 border-l-amber-500' : ''}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="font-medium text-gray-900">{task.title}</p>
-              <p className="text-xs text-gray-500">{formatDisplay(task.dueDate)} · {task.scheduleLabel}</p>
+              <p className="font-bold text-forest">{task.title}</p>
+              <p className="text-xs text-[#757575]">{formatDisplay(task.dueDate)} · {task.scheduleLabel}</p>
             </div>
-            {task.details ? <p className="text-sm text-gray-600 mt-1 whitespace-pre-wrap">{task.details}</p> : null}
+            {task.details ? <p className="mt-1 whitespace-pre-wrap text-sm text-[#616161]">{task.details}</p> : null}
             {closed ? (
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="text-xs uppercase tracking-wide text-gray-500">{task.status === 'done' ? 'Done' : 'Skipped'}</span>
-                {task.notes ? <span className="text-sm text-gray-700">{task.notes}</span> : null}
-                <button type="button" className="text-sm text-teal-700 underline min-h-[44px] px-2" disabled={busy} onClick={() => save(task, 'pending')}>
-                  Reopen
+                <span className="rounded-full bg-mist px-2 py-0.5 text-xs font-bold uppercase text-forest">{task.status === 'done' ? 'Hecho' : 'Omitida'}</span>
+                {task.notes ? <span className="text-sm text-[#424242]">{task.notes}</span> : null}
+                <button type="button" className="min-h-[44px] px-2 text-sm font-semibold text-leaf underline" disabled={busy} onClick={() => save(task, 'pending')}>
+                  Reabrir
                 </button>
               </div>
             ) : (
               <div className="mt-3 space-y-2">
-                <label className="block text-sm text-gray-700">
-                  Notes
+                <label className="block text-sm font-semibold text-forest">
+                  Notas
                   <textarea
                     value={notes[task.id] ?? task.notes ?? ''}
                     onChange={(event) => setNotes((current) => ({ ...current, [task.id]: event.target.value }))}
-                    placeholder="What you did, dose, or anything to remember"
+                    placeholder="Qué hiciste, dosis o lo que quieras recordar"
                   />
                 </label>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <button type="button" className="btn min-h-[44px]" disabled={busy} onClick={() => save(task, 'done')}>Done</button>
-                  <button type="button" className="min-h-[44px] rounded border border-gray-300 px-4 py-2 text-sm" disabled={busy} onClick={() => save(task, 'skipped')}>Skip</button>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <button type="button" className="it-btn" disabled={busy} onClick={() => save(task, 'done')}>Hecho</button>
+                  <button type="button" className="it-btn-ghost" disabled={busy} onClick={() => save(task, 'skipped')}>Omitir</button>
                 </div>
               </div>
             )}

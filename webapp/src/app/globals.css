@@ -43,3 +43,27 @@ textarea {
 textarea {
   @apply min-h-[5.5rem];
 }
+
+.it-ui {
+  font-family: var(--font-nunito), Nunito, sans-serif;
+}
+
+.it-ui input[type="text"],
+.it-ui input[type="number"],
+.it-ui input[type="date"],
+.it-ui select,
+.it-ui textarea {
+  @apply mt-1 block w-full shadow-none border border-[#d5e0d5] rounded-xl py-2.5 px-3 bg-white focus:outline-none focus:ring-2 focus:ring-[#43A047]/30;
+}
+
+.it-btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-leaf px-5 py-2.5 text-sm font-bold text-white min-h-[44px] hover:bg-[#2E7D32] disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+.it-btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-[#d5e0d5] bg-white px-4 py-2 text-sm font-semibold text-forest min-h-[44px] hover:bg-mist;
+}
+
+.it-card {
+  @apply bg-white rounded-2xl shadow-card border border-[#e7efe7];
+}

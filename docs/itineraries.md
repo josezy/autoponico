@@ -6,7 +6,7 @@ A **crop plan template** is reusable. It describes phases, recurring work, and m
 
 This is the feature proposed in [issue #44](https://github.com/josezy/autoponico/issues/44). The wizard is three steps: template, details, goals and routines. Step 2 is the details the proposal left open.
 
-The screens live in the Next.js app under `/itineraries`. The UI chrome is English, matching the rest of the dashboard. Template text for both seed plans is Spanish.
+The screens live in the Next.js app under `/itineraries`. This section’s interface is informal Spanish (forest green, rounded cards), matching the concept mockups. The rest of the dashboard stays as it was. Template text for both seed plans is Spanish.
 
 ## Where data lives
 

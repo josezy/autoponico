@@ -591,6 +591,16 @@ export async function setTaskStatus(itineraryId: string, taskId: string, status:
   await pool.query('UPDATE itineraries SET updated_at = now() WHERE id = $1', [itineraryId]);
 }
 
+export async function setRoutineEnabled(itineraryId: string, routineKey: string, enabled: boolean): Promise<void> {
+  const pool = getPool();
+  const result = await pool.query(
+    'UPDATE itinerary_routines SET enabled = $3 WHERE itinerary_id = $1 AND routine_key = $2',
+    [itineraryId, routineKey, enabled],
+  );
+  if (!result.rowCount) throw new Error('Routine not found');
+  await pool.query('UPDATE itineraries SET updated_at = now() WHERE id = $1', [itineraryId]);
+}
+
 export async function setItineraryStatus(itineraryId: string, status: ItineraryStatus): Promise<void> {
   const pool = getPool();
   const result = await pool.query('UPDATE itineraries SET status = $1, updated_at = now() WHERE id = $2', [status, itineraryId]);

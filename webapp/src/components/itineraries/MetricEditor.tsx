@@ -63,22 +63,22 @@ export function MetricEditor({
           ? latest >= metric.expectedMin && latest <= metric.expectedMax
           : null;
         return (
-          <section key={metric.metricKey} className="bg-white shadow rounded-lg p-4">
-            <h2 className="font-semibold">{metric.name}</h2>
-            {metric.notes ? <p className="text-xs text-gray-500 mt-1">{metric.notes}</p> : null}
-            <dl className="grid grid-cols-2 gap-3 mt-3 text-sm">
+          <section key={metric.metricKey} className="it-card p-4">
+            <h2 className="font-extrabold text-forest">{metric.name}</h2>
+            {metric.notes ? <p className="mt-1 text-xs text-[#757575]">{metric.notes}</p> : null}
+            <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
               <div>
-                <dt className="text-gray-500">Expected</dt>
-                <dd className="font-medium">{expectedLabel(metric)}</dd>
+                <dt className="text-[#757575]">Esperado</dt>
+                <dd className="font-bold text-forest">{expectedLabel(metric)}</dd>
               </div>
               <div>
-                <dt className="text-gray-500">Latest actual</dt>
-                <dd className="font-medium">
+                <dt className="text-[#757575]">Último real</dt>
+                <dd className="text-2xl font-extrabold text-leaf">
                   {latest == null ? '—' : `${trimNum(latest)}${metric.unit ? ` ${metric.unit}` : ''}`}
                   {metric.expectedValue != null && latest != null ? (
-                    <span className="block text-xs text-gray-500">{latest - metric.expectedValue > 0 ? '+' : ''}{trimNum(latest - metric.expectedValue)} vs target</span>
+                    <span className="block text-xs font-semibold text-[#757575]">{latest - metric.expectedValue > 0 ? '+' : ''}{trimNum(latest - metric.expectedValue)} vs meta</span>
                   ) : null}
-                  {inside != null ? <span className="block text-xs text-gray-500">{inside ? 'Inside the expected range' : 'Outside the expected range'}</span> : null}
+                  {inside != null ? <span className={`block text-xs font-semibold ${inside ? 'text-leaf' : 'text-amber-700'}`}>{inside ? 'Dentro del rango' : 'Fuera del rango'}</span> : null}
                 </dd>
               </div>
             </dl>
@@ -100,20 +100,20 @@ export function MetricEditor({
                   recordedOn: form.get('recordedOn'),
                   value: form.get('value'),
                   notes: form.get('notes'),
-                }, 'Actual saved');
+                }, 'Real anotado 🌱');
                 event.currentTarget.reset();
               }}
             >
-              <label className="text-sm text-gray-700">Date
+              <label className="text-sm font-semibold text-forest">Fecha
                 <input type="date" name="recordedOn" defaultValue={todayISO()} required />
               </label>
-              <label className="text-sm text-gray-700">Actual
+              <label className="text-sm font-semibold text-forest">Real
                 <input type="number" step="any" name="value" required />
               </label>
-              <label className="text-sm text-gray-700">Note
+              <label className="text-sm font-semibold text-forest">Nota
                 <input type="text" name="notes" />
               </label>
-              <button type="submit" className="btn min-h-[44px] sm:col-span-3" disabled={busy != null}>Log actual</button>
+              <button type="submit" className="it-btn sm:col-span-3" disabled={busy != null}>Anotar real</button>
             </form>
             <form
               className="mt-3 grid grid-cols-2 gap-2"
@@ -124,19 +124,19 @@ export function MetricEditor({
                   expectedValue: form.get('expectedValue'),
                   expectedMin: form.get('expectedMin'),
                   expectedMax: form.get('expectedMax'),
-                }, 'Target updated');
+                }, 'Meta actualizada');
               }}
             >
-              <label className="text-sm text-gray-700 col-span-2 sm:col-span-1">Target
+              <label className="col-span-2 text-sm font-semibold text-forest sm:col-span-1">Meta
                 <input type="number" step="any" name="expectedValue" defaultValue={metric.expectedValue ?? ''} />
               </label>
-              <label className="text-sm text-gray-700">Min
+              <label className="text-sm font-semibold text-forest">Mín
                 <input type="number" step="any" name="expectedMin" defaultValue={metric.expectedMin ?? ''} />
               </label>
-              <label className="text-sm text-gray-700">Max
+              <label className="text-sm font-semibold text-forest">Máx
                 <input type="number" step="any" name="expectedMax" defaultValue={metric.expectedMax ?? ''} />
               </label>
-              <button type="submit" className="min-h-[44px] rounded border px-3 text-sm col-span-2" disabled={busy != null}>Update target</button>
+              <button type="submit" className="it-btn-ghost col-span-2" disabled={busy != null}>Actualizar meta</button>
             </form>
           </section>
         );

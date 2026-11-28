@@ -38,21 +38,22 @@ export function StatusActions({
   return (
     <div className="flex flex-wrap gap-2">
       {status !== 'active' && (
-        <button type="button" className="btn min-h-[44px]" disabled={busy} onClick={() => run(`/api/itineraries/${id}`, { status: 'active' }, 'Itinerary resumed')}>Resume</button>
+        <button type="button" className="it-btn" disabled={busy} onClick={() => run(`/api/itineraries/${id}`, { status: 'active' }, 'Itinerario reanudado')}>Reanudar</button>
       )}
       {status === 'active' && (
-        <button type="button" className="min-h-[44px] rounded border border-gray-300 px-4 py-2 text-sm" disabled={busy} onClick={() => run(`/api/itineraries/${id}`, { status: 'paused' }, 'Itinerary paused')}>Pause</button>
+        <button type="button" className="it-btn-ghost" disabled={busy} onClick={() => run(`/api/itineraries/${id}`, { status: 'paused' }, 'Itinerario en pausa')}>Pausar</button>
       )}
       {status !== 'archived' && (
-        <button type="button" className="min-h-[44px] rounded border border-gray-300 px-4 py-2 text-sm" disabled={busy} onClick={() => run(`/api/itineraries/${id}`, { status: 'archived' }, 'Itinerary archived')}>Archive</button>
+        <button type="button" className="it-btn-ghost" disabled={busy} onClick={() => run(`/api/itineraries/${id}`, { status: 'archived' }, 'Itinerario archivado')}>Archivar</button>
       )}
       <button
         type="button"
-        className="min-h-[44px] rounded border border-gray-300 px-4 py-2 text-sm"
+        className="it-btn-ghost"
         disabled={busy}
-        onClick={() => run(`/api/itineraries/${id}/extend`, {}, horizonKind === 'generation_window' ? 'Added another year of tasks' : 'Extended the plan by one year')}
+        title={horizonKind === 'generation_window' ? 'La madre sigue abierta' : 'Un año más de labores'}
+        onClick={() => run(`/api/itineraries/${id}/extend`, {}, 'Sumé otro año de tareas 🌱')}
       >
-        Extend one year
+        Extender un año
       </button>
     </div>
   );

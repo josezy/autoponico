@@ -16,9 +16,9 @@ export default async function ClonesPage({ params }: { params: { id: string } })
     if (!detail) notFound();
     if (!detail.itinerary.features.clones) {
       return (
-        <div className="container mx-auto p-4 max-w-3xl">
-          <p className="text-sm text-gray-700">This crop plan does not track clone batches.</p>
-          <Link href={`/itineraries/${detail.itinerary.id}`} className="text-teal-700 text-sm">Back to the plan</Link>
+        <div className="it-ui container mx-auto max-w-3xl p-4">
+          <p className="text-sm text-[#424242]">Este plan no lleva lotes de clones.</p>
+          <Link href={`/itineraries/${detail.itinerary.id}`} className="text-sm font-bold text-leaf">Volver al plan</Link>
         </div>
       );
     }
@@ -26,11 +26,13 @@ export default async function ClonesPage({ params }: { params: { id: string } })
     const count = detail.metrics.find((metric) => metric.metricKey === 'clones-per-cut')?.expectedValue ?? null;
     const rate = detail.metrics.find((metric) => metric.metricKey === 'rooting-rate')?.expectedValue ?? null;
     return (
-      <div className="container mx-auto p-4 max-w-5xl">
-        <p className="text-sm mb-1"><Link href={`/itineraries/${detail.itinerary.id}`} className="text-teal-700">{detail.itinerary.name}</Link></p>
-        <h1 className="text-2xl font-bold mb-3">Clone batches</h1>
+      <div className="it-ui min-h-[calc(100vh-4rem)] bg-[#f6f7f4]">
+      <div className="container mx-auto max-w-5xl p-4">
+        <p className="mb-1 text-sm"><Link href={`/itineraries/${detail.itinerary.id}`} className="font-bold text-leaf">{detail.itinerary.name}</Link></p>
+        <h1 className="mb-3 text-3xl font-extrabold text-forest">Lotes de clones 🌱</h1>
         <ItineraryNav id={detail.itinerary.id} current="clones" clones />
         <CloneBoard itineraryId={detail.itinerary.id} batches={batches} defaultCount={count} defaultRate={rate} />
+      </div>
       </div>
     );
   } catch (error) {

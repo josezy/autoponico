@@ -21,19 +21,29 @@ export default async function MetricsPage({ params }: { params: { id: string } }
     const perMonth = detail.metrics.find((metric) => metric.metricKey === 'clones-per-month');
     const days = detail.metrics.find((metric) => metric.metricKey === 'days-to-root');
     return (
-      <div className="container mx-auto p-4 max-w-3xl">
-        <p className="text-sm mb-1"><Link href={`/itineraries/${itinerary.id}`} className="text-teal-700">{itinerary.name}</Link></p>
-        <h1 className="text-2xl font-bold mb-3">Expected vs actual</h1>
+      <div className="it-ui min-h-[calc(100vh-4rem)] bg-[#f6f7f4]">
+      <div className="container mx-auto max-w-3xl p-4">
+        <p className="mb-1 text-sm"><Link href={`/itineraries/${itinerary.id}`} className="font-bold text-leaf">{itinerary.name}</Link></p>
+        <h1 className="mb-1 text-3xl font-extrabold text-forest">Expectativa vs realidad 🌱</h1>
+        <p className="mb-3 text-sm text-[#616161]">Compara lo que planeaste con lo que realmente pasó.</p>
         <ItineraryNav id={itinerary.id} current="metrics" clones={itinerary.features.clones} />
         {cloneSummary && cloneSummary.batchCount > 0 && (
-          <section className="bg-white shadow rounded-lg p-4 mb-4 text-sm">
-            <h2 className="font-semibold mb-2">From clone batches</h2>
-            <ul className="space-y-1 text-gray-700">
-              <li>Cuttings per batch: {trimNum(cloneSummary.avgCuttings)} average vs {clonesPerCut?.expectedValue ?? '—'} expected</li>
-              <li>Rooting rate: {trimNum(cloneSummary.rootingRate)}% of cuttings taken ({trimNum(cloneSummary.scoredRate)}% of scored) vs {rooting?.expectedValue ?? '—'}%</li>
-              <li>Rooted from cuts this month: {cloneSummary.rootedThisMonth} vs {perMonth?.expectedValue ?? '—'} per month</li>
-              <li>Days to root: {trimNum(cloneSummary.avgDaysToRoot)} average vs {days?.expectedValue ?? 'no target yet'}</li>
-            </ul>
+          <section className="mb-4 grid gap-3 sm:grid-cols-3">
+            <article className="it-card p-4">
+              <p className="text-xs font-semibold text-[#757575]">Tasa de enraizamiento</p>
+              <p className="text-4xl font-extrabold text-leaf">{trimNum(cloneSummary.rootingRate)}%</p>
+              <p className="text-xs text-[#9e9e9e]">meta {rooting?.expectedValue ?? '—'}%</p>
+            </article>
+            <article className="it-card p-4">
+              <p className="text-xs font-semibold text-[#757575]">Días promedio a raíz</p>
+              <p className="text-4xl font-extrabold text-leaf">{trimNum(cloneSummary.avgDaysToRoot)}</p>
+              <p className="text-xs text-[#9e9e9e]">meta {days?.expectedValue ?? '—'}</p>
+            </article>
+            <article className="it-card p-4">
+              <p className="text-xs font-semibold text-[#757575]">Clones este mes</p>
+              <p className="text-4xl font-extrabold text-leaf">{cloneSummary.rootedThisMonth}</p>
+              <p className="text-xs text-[#9e9e9e]">meta {perMonth?.expectedValue ?? '—'} · {trimNum(cloneSummary.avgCuttings)} esquejes/corte (meta {clonesPerCut?.expectedValue ?? '—'})</p>
+            </article>
           </section>
         )}
         <MetricEditor
@@ -42,6 +52,7 @@ export default async function MetricsPage({ params }: { params: { id: string } }
           quantity={itinerary.quantity}
           quantityUnit={itinerary.quantityUnit}
         />
+      </div>
       </div>
     );
   } catch (error) {

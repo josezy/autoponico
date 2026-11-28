@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter } from 'next/font/google'
+import { Inter, Nunito } from 'next/font/google'
 
 import { ToastContainer } from 'react-toastify';
 import { AppNav } from '@/components/AppNav';
@@ -8,6 +8,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'] })
+const nunito = Nunito({ subsets: ['latin'], variable: '--font-nunito', weight: ['400', '600', '700', '800'] })
 
 const siteUrl = 'https://autoponico.vercel.app'
 const siteTitle = 'Autoponico'
@@ -114,7 +115,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="es">
-      <body className={inter.className}>
+      <body className={`${inter.className} ${nunito.variable}`}>
         <AppNav />
         <main className="min-h-screen bg-gray-50 dark:bg-gray-900">
           {children}

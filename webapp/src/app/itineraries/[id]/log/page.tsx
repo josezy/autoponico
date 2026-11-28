@@ -17,9 +17,10 @@ export default async function LogPage({ params }: { params: { id: string } }) {
     if (!itinerary) notFound();
     const logs = await listDailyLogs(params.id);
     return (
-      <div className="container mx-auto p-4 max-w-lg">
-        <p className="text-sm mb-1"><Link href={`/itineraries/${itinerary.id}`} className="text-teal-700">{itinerary.name}</Link></p>
-        <h1 className="text-2xl font-bold mb-3">Daily log</h1>
+      <div className="it-ui min-h-[calc(100vh-4rem)] bg-[#f6f7f4]">
+      <div className="container mx-auto max-w-lg p-4">
+        <p className="mb-1 text-sm"><Link href={`/itineraries/${itinerary.id}`} className="font-bold text-leaf">{itinerary.name}</Link></p>
+        <h1 className="mb-3 text-2xl font-extrabold text-forest">Registro del día 🌱</h1>
         <ItineraryNav id={itinerary.id} current="log" clones={itinerary.features.clones} />
         <DailyLogForm
           itineraryId={itinerary.id}
@@ -29,8 +30,8 @@ export default async function LogPage({ params }: { params: { id: string } }) {
         />
         <ul className="space-y-3 mt-4">
           {logs.map((log) => (
-            <li key={log.id} className="bg-white shadow rounded-lg p-3 text-sm">
-              <p className="font-medium">{formatDisplay(log.logDate)}</p>
+            <li key={log.id} className="it-card p-3 text-sm">
+              <p className="font-extrabold text-forest">{formatDisplay(log.logDate)}</p>
               {log.photoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={log.photoUrl} alt="" className="mt-2 rounded max-h-48 w-full object-cover" />
@@ -38,7 +39,7 @@ export default async function LogPage({ params }: { params: { id: string } }) {
               <p className="text-gray-700 mt-1">
                 {[
                   log.heightCm != null ? `${trimNum(log.heightCm)} cm` : null,
-                  log.nodes != null ? `${log.nodes} nodes` : null,
+                  log.nodes != null ? `${log.nodes} nudos` : null,
                   log.wateringMl != null ? `${trimNum(log.wateringMl)} ml` : null,
                   log.ph != null ? `pH ${trimNum(log.ph)}` : null,
                   log.ec != null ? `EC ${trimNum(log.ec)}` : null,
@@ -50,6 +51,7 @@ export default async function LogPage({ params }: { params: { id: string } }) {
             </li>
           ))}
         </ul>
+      </div>
       </div>
     );
   } catch (error) {

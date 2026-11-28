@@ -6,47 +6,60 @@ import { formatQuantity } from '@/components/itineraries/format';
 import { formatDisplay, todayISO } from '@/lib/itineraries/dates';
 import { listItineraries } from '@/lib/itineraries/repository';
 
-export const metadata: Metadata = { title: 'Itineraries' };
+export const metadata: Metadata = { title: 'Itinerarios' };
 export const dynamic = 'force-dynamic';
+
+const statusLabel: Record<string, string> = {
+  active: 'Activo',
+  paused: 'En pausa',
+  archived: 'Archivado',
+};
 
 export default async function ItinerariesPage() {
   try {
     const items = await listItineraries(todayISO());
     return (
-      <div className="container mx-auto p-4 max-w-5xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h1 className="text-2xl font-bold">Itineraries</h1>
-            <p className="text-sm text-gray-600">Crop plans turned into dated tasks, logs, and expected-vs-actual metrics.</p>
+      <div className="it-ui min-h-[calc(100vh-4rem)] bg-[#f6f7f4]">
+        <div className="container mx-auto max-w-5xl p-4">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-sm font-bold text-leaf">Autoponico 🌱</p>
+              <h1 className="text-3xl font-extrabold text-forest">Tus itinerarios</h1>
+              <p className="text-sm text-[#616161]">El plan de cada cultivo, con tareas, bitácora y metas.</p>
+            </div>
+            <Link href="/itineraries/new" className="it-btn">+ Nuevo itinerario</Link>
           </div>
-          <Link href="/itineraries/new" className="btn min-h-[44px] inline-flex items-center">New itinerary</Link>
+          {items.length === 0 ? (
+            <div className="it-card p-8 text-center">
+              <p className="text-lg font-bold text-forest">Todavía no hay un plan 🌱</p>
+              <p className="mt-1 text-sm text-[#616161]">Elige una plantilla, pon la fecha y arranca.</p>
+            </div>
+          ) : (
+            <ul className="grid gap-4 md:grid-cols-2">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <Link href={`/itineraries/${item.id}`} className="it-card block p-5 hover:ring-2 hover:ring-leaf/40">
+                    <div className="flex items-start justify-between gap-3">
+                      <h2 className="text-xl font-extrabold text-forest">{item.name}</h2>
+                      <span className="rounded-full bg-mist px-2 py-1 text-xs font-bold text-forest">{statusLabel[item.status] ?? item.status}</span>
+                    </div>
+                    <p className="mt-1 text-sm text-[#616161]">{item.templateName}</p>
+                    <p className="mt-3 text-sm text-[#424242]">
+                      {item.location || 'Sin lugar'} · {formatQuantity(item.quantity, item.quantityUnit)}
+                    </p>
+                    <p className="text-xs text-[#9e9e9e]">Desde {formatDisplay(item.startDate)}</p>
+                    <p className="mt-3 text-sm">
+                      {item.overdueCount > 0
+                        ? <span className="font-bold text-amber-700">{item.overdueCount} atrasadas</span>
+                        : <span className="font-semibold text-leaf">Al día 🌱</span>}
+                      {item.nextTitle ? <span className="text-[#424242]"> · Siguiente: {item.nextTitle}</span> : null}
+                    </p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        {items.length === 0 ? (
-          <div className="bg-white shadow rounded-lg p-6">
-            <p className="text-gray-700">No itineraries yet. Pick a crop plan template and set a start date, location, and quantity.</p>
-          </div>
-        ) : (
-          <ul className="space-y-3">
-            {items.map((item) => (
-              <li key={item.id}>
-                <Link href={`/itineraries/${item.id}`} className="block bg-white shadow rounded-lg p-4 hover:ring-2 hover:ring-teal-600">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 className="text-lg font-semibold">{item.name}</h2>
-                    <span className="text-xs uppercase tracking-wide text-gray-500">{item.status}</span>
-                  </div>
-                  <p className="text-sm text-gray-600">{item.templateName}</p>
-                  <p className="text-sm text-gray-700 mt-1">
-                    {item.location || 'No location'} · {formatQuantity(item.quantity, item.quantityUnit)} · since {formatDisplay(item.startDate)}
-                  </p>
-                  <p className="text-sm mt-2">
-                    {item.overdueCount > 0 ? <span className="text-red-700 font-medium">{item.overdueCount} overdue</span> : <span className="text-gray-500">Nothing overdue</span>}
-                    {item.nextTitle ? <span className="text-gray-700"> · Next: {item.nextTitle} ({formatDisplay(item.nextDue || item.startDate)})</span> : null}
-                  </p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
     );
   } catch (error) {

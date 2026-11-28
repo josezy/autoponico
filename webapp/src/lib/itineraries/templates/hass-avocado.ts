@@ -24,7 +24,7 @@ export const hassAvocadoTemplate: CropPlanTemplate = {
   calendar: 'calendar_year',
   horizonDays: 365,
   horizonKind: 'plan_length',
-  quantityLabel: 'Trees',
+  quantityLabel: 'Árboles',
   quantityUnit: 'árboles',
   defaultQuantity: 120,
   defaultLocation: 'San Vicente Ferrer, Antioquia',
