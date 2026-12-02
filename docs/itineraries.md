@@ -65,11 +65,23 @@ npm run build
 
 Open `http://localhost:3000/itineraries`.
 
+Delete and restart (needs Postgres and the app running):
+
+```bash
+npm run test:itineraries:db
+```
+
+That script creates a mother itinerary, writes a log and a local photo, restarts it on a new date (same id, empty log, new tasks), then deletes it and checks the photo file is gone.
+
 On Vercel, set `DATABASE_URL` to a pooled Postgres connection (Neon, Vercel Postgres, or similar) and set the `S3_*` variables. Serverless functions should not rely on the local photo directory.
 
 ## Data model
 
 Templates are TypeScript modules, not rows. Creating an itinerary **copies** phases, tasks, routines, and metrics into Postgres, so later edits to a template do not rewrite history.
+
+**Borrar** deletes the itinerary row. Phases, tasks, routines, metrics, actuals, daily logs, and clone batches go with it through `ON DELETE CASCADE`. Photo objects are deleted from `PhotoStorage` (local disk or S3) and from `stored_photos`.
+
+**Reiniciar** keeps the same id, name, template, location, quantity, and parameters. It also keeps the expected metric values and which routines are on. It sets a new start date (default today), rebuilds phases and dated tasks from the template, sets the status back to `active`, and deletes the daily log, metric actuals, clone batches, and photos. The old log is not kept as history.
 
 | Table | Role |
 | --- | --- |

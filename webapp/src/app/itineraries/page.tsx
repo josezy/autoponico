@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 
 import { DatabaseSetup } from '@/components/itineraries/DatabaseSetup';
+import { DeleteItineraryButton } from '@/components/itineraries/ItineraryDanger';
 import { formatQuantity } from '@/components/itineraries/format';
 import { formatDisplay, todayISO } from '@/lib/itineraries/dates';
 import { listItineraries } from '@/lib/itineraries/repository';
@@ -37,8 +38,8 @@ export default async function ItinerariesPage() {
           ) : (
             <ul className="grid gap-4 md:grid-cols-2">
               {items.map((item) => (
-                <li key={item.id}>
-                  <Link href={`/itineraries/${item.id}`} className="it-card block p-5 hover:ring-2 hover:ring-leaf/40">
+                <li key={item.id} className="it-card p-5">
+                  <Link href={`/itineraries/${item.id}`} className="block hover:opacity-95">
                     <div className="flex items-start justify-between gap-3">
                       <h2 className="text-xl font-extrabold text-forest">{item.name}</h2>
                       <span className="rounded-full bg-mist px-2 py-1 text-xs font-bold text-forest">{statusLabel[item.status] ?? item.status}</span>
@@ -55,6 +56,9 @@ export default async function ItinerariesPage() {
                       {item.nextTitle ? <span className="text-[#424242]"> · Siguiente: {item.nextTitle}</span> : null}
                     </p>
                   </Link>
+                  <div className="mt-3 flex justify-end">
+                    <DeleteItineraryButton id={item.id} name={item.name} />
+                  </div>
                 </li>
               ))}
             </ul>

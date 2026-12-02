@@ -811,3 +811,127 @@ export async function extendItinerary(itineraryId: string, extraDays = 365): Pro
   });
   return windowEnd;
 }
+
+async function photoKeysFor(client: PoolClient, itineraryId: string): Promise<string[]> {
+  const result = await client.query<{ key: string }>(
+    `SELECT photo_key AS key FROM daily_logs WHERE itinerary_id = $1 AND photo_key IS NOT NULL
+     UNION
+     SELECT c.photo_key FROM clones c
+       JOIN clone_batches b ON b.id = c.batch_id
+       WHERE b.itinerary_id = $1 AND c.photo_key IS NOT NULL
+     UNION
+     SELECT object_key FROM stored_photos WHERE itinerary_id = $1`,
+    [itineraryId],
+  );
+  return result.rows.map((row) => row.key);
+}
+
+async function removePhotoBlobs(keys: string[]): Promise<void> {
+  if (!keys.length) return;
+  const storage = getPhotoStorage();
+  await Promise.all(keys.map(async (key) => {
+    try {
+      await storage.delete(key);
+    } catch (error) {
+      console.error('Could not delete itinerary photo', key, error);
+    }
+  }));
+}
+
+export async function deleteItinerary(id: string): Promise<void> {
+  const pool = getPool();
+  const client = await pool.connect();
+  let keys: string[] = [];
+  try {
+    await client.query('BEGIN');
+    const existing = await client.query('SELECT 1 FROM itineraries WHERE id = $1', [id]);
+    if (!existing.rowCount) throw new Error('Itinerary not found');
+    keys = await photoKeysFor(client, id);
+    await client.query('DELETE FROM stored_photos WHERE itinerary_id = $1', [id]);
+    await client.query('DELETE FROM itineraries WHERE id = $1', [id]);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+  await removePhotoBlobs(keys);
+}
+
+export async function restartItinerary(id: string, startDate: string): Promise<{ horizonEnd: string }> {
+  const itinerary = await requireItinerary(id);
+  const template = getTemplate(itinerary.templateId);
+  if (!template) throw new Error('Template is no longer in the app, so the itinerary cannot be restarted');
+  const pool = getPool();
+  const [routineRows, metricRows] = await Promise.all([
+    pool.query<{ routine_key: string; enabled: boolean }>('SELECT routine_key, enabled FROM itinerary_routines WHERE itinerary_id = $1', [id]),
+    pool.query<{ metric_key: string; expected_value: number | null; expected_min: number | null; expected_max: number | null }>(
+      'SELECT metric_key, expected_value, expected_min, expected_max FROM itinerary_metrics WHERE itinerary_id = $1',
+      [id],
+    ),
+  ]);
+  const expanded = expandTemplate(template, {
+    startDate,
+    parameters: itinerary.parameters,
+    routineEnabled: Object.fromEntries(routineRows.rows.map((row) => [row.routine_key, row.enabled])),
+    metricOverrides: Object.fromEntries(metricRows.rows.map((row) => [row.metric_key, {
+      expectedValue: num(row.expected_value),
+      expectedMin: num(row.expected_min),
+      expectedMax: num(row.expected_max),
+    }])),
+  });
+  const client = await pool.connect();
+  let keys: string[] = [];
+  try {
+    await client.query('BEGIN');
+    keys = await photoKeysFor(client, id);
+    await client.query('DELETE FROM stored_photos WHERE itinerary_id = $1', [id]);
+    await client.query('DELETE FROM daily_logs WHERE itinerary_id = $1', [id]);
+    await client.query('DELETE FROM clone_batches WHERE itinerary_id = $1', [id]);
+    await client.query('DELETE FROM metric_actuals WHERE itinerary_id = $1', [id]);
+    await client.query('DELETE FROM itinerary_tasks WHERE itinerary_id = $1', [id]);
+    await client.query('DELETE FROM itinerary_phases WHERE itinerary_id = $1', [id]);
+    await client.query('DELETE FROM itinerary_routines WHERE itinerary_id = $1', [id]);
+    await client.query('DELETE FROM itinerary_metrics WHERE itinerary_id = $1', [id]);
+    if (expanded.phases.length) {
+      await insertRows(client, 'itinerary_phases', [
+        'id', 'itinerary_id', 'phase_key', 'name', 'summary', 'tag', 'goal', 'sort_order', 'start_date', 'end_date',
+      ], phaseRows(id, expanded.phases));
+    }
+    if (expanded.tasks.length) {
+      await insertRows(client, 'itinerary_tasks', [
+        'id', 'itinerary_id', 'task_key', 'title', 'details', 'due_date', 'schedule_label',
+      ], taskRows(id, expanded.tasks));
+    }
+    if (expanded.routines.length) {
+      await insertRows(client, 'itinerary_routines', [
+        'id', 'itinerary_id', 'routine_key', 'kind', 'title', 'schedule', 'enabled',
+      ], expanded.routines.map((routine) => [
+        randomUUID(), id, routine.routineKey, routine.kind, routine.title, routine.schedule, routine.enabled,
+      ]));
+    }
+    if (expanded.metrics.length) {
+      await insertRows(client, 'itinerary_metrics', [
+        'id', 'itinerary_id', 'metric_key', 'name', 'unit', 'expected_value', 'expected_min', 'expected_max', 'expected_text', 'per_unit', 'notes',
+      ], expanded.metrics.map((metric) => [
+        randomUUID(), id, metric.metricKey, metric.name, metric.unit, metric.expectedValue, metric.expectedMin,
+        metric.expectedMax, metric.expectedText, metric.perUnit, metric.notes,
+      ]));
+    }
+    await client.query(
+      `UPDATE itineraries
+       SET start_date = $2, horizon_end = $3, status = 'active', updated_at = now()
+       WHERE id = $1`,
+      [id, startDate, expanded.horizonEnd],
+    );
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+  await removePhotoBlobs(keys);
+  return { horizonEnd: expanded.horizonEnd };
+}

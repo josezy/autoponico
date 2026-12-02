@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 
 import { DatabaseSetup, isUuid, rethrowNavigation } from '@/components/itineraries/DatabaseSetup';
 import { expectedLabel, formatQuantity, latestActual, trimNum } from '@/components/itineraries/format';
+import { DeleteItineraryButton, RestartItineraryButton } from '@/components/itineraries/ItineraryDanger';
 import { ItineraryNav } from '@/components/itineraries/ItineraryNav';
 import { PhaseStepper } from '@/components/itineraries/PhaseStepper';
 import { RoutineToggle } from '@/components/itineraries/RoutineToggle';
@@ -70,7 +71,11 @@ export default async function ItineraryPage({ params }: { params: { id: string }
                   {itinerary.templateName}{facts.find(([key]) => key === 'genetics') ? ` · ${facts.find(([key]) => key === 'genetics')?.[1]}` : ''}
                 </span>
               </div>
-              <StatusActions id={itinerary.id} status={itinerary.status} horizonKind={itinerary.horizonKind} />
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusActions id={itinerary.id} status={itinerary.status} horizonKind={itinerary.horizonKind} />
+                <RestartItineraryButton id={itinerary.id} />
+                <DeleteItineraryButton id={itinerary.id} name={itinerary.name} />
+              </div>
             </div>
             <p className="mt-3 text-sm text-[#616161]">
               {itinerary.location || 'Sin lugar'} · {formatQuantity(itinerary.quantity, itinerary.quantityUnit)}
