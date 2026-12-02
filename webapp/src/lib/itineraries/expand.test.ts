@@ -13,6 +13,12 @@ test('cannabis from seed schedules establishment, cuts from day 70, and a 5-mont
   const plan = expandTemplate(cannabisMotherTemplate, YEAR);
   const phaseKeys = plan.phases.map((phase) => phase.phaseKey);
   assert.deepEqual(phaseKeys, ['germination', 'seedling', 'veg', 'mother']);
+  assert.match(plan.phases[0].summary, /servilleta/);
+  assert.match(plan.phases[0].summary, /topper/);
+  const germinate = plan.tasks.filter((task) => task.taskKey === 'germinate');
+  assert.equal(germinate.length, 1);
+  assert.equal(germinate[0].dueDate, '2026-01-01');
+  assert.match(germinate[0].details, /sin encharcar/);
   assert.equal(plan.phases[0].endDate, '2026-01-03');
   assert.equal(plan.phases[3].startDate, addDays('2026-01-01', 70));
   assert.equal(plan.phases[3].endDate, null);
@@ -44,6 +50,7 @@ test('an existing cannabis mother skips establishment and cuts on day 0', () => 
   assert.deepEqual(plan.phases.map((phase) => phase.phaseKey), ['mother']);
   assert.equal(plan.phases[0].startDate, '2026-01-01');
   assert.equal(plan.tasks.some((task) => task.taskKey === 'topping'), false);
+  assert.equal(plan.tasks.some((task) => task.taskKey === 'germinate'), false);
   const cuts = plan.tasks.filter((task) => task.taskKey === 'clone-cut');
   assert.equal(cuts[0].dueDate, '2026-01-01');
 });

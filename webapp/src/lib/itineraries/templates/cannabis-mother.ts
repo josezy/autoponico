@@ -76,8 +76,8 @@ export const cannabisMotherTemplate: CropPlanTemplate = {
     {
       key: 'germination',
       name: 'Germinación',
-      summary: 'Semilla húmeda, sin luz hasta que aparezca la raíz.',
-      goal: 'Raíz visible',
+      summary: '🌱 En un topper (recipiente plástico) pones una servilleta, la humedeces con spray, colocas las semillas y las cubres con otra servilleta, también humedecida con spray. Lo dejas medio tapado, sin presionar, aislado, con un poco de aire para que respire: efecto invernadero, humedad alta sin encharcar. Sin luz hasta que se vea la raíz.',
+      goal: 'Raíz visible 🌱',
       startDay: 0,
       endDay: 3,
       when: { parameter: 'includeEstablishment', equals: true },
@@ -111,6 +111,14 @@ export const cannabisMotherTemplate: CropPlanTemplate = {
     },
   ],
   tasks: [
+    {
+      key: 'germinate',
+      title: 'Armar la germinación en servilleta 🌱',
+      details: 'En un topper (recipiente plástico) pones una servilleta, la humedeces con spray, colocas las semillas y las cubres con otra servilleta, también humedecida con spray. Lo dejas medio tapado, sin presionar, aislado, con algo de entrada de aire para que respire. Funciona como efecto invernadero: humedad alta sin encharcar. Sin luz hasta que se vea la raíz.',
+      scheduleLabel: 'Día 0',
+      frequency: { kind: 'once_on_day', day: 0 },
+      when: { parameter: 'includeEstablishment', equals: true },
+    },
     {
       key: 'water',
       title: 'Riego',

@@ -77,7 +77,7 @@ On Vercel, set `DATABASE_URL` to a pooled Postgres connection (Neon, Vercel Post
 
 ## Data model
 
-Templates are TypeScript modules, not rows. Creating an itinerary **copies** phases, tasks, routines, and metrics into Postgres, so later edits to a template do not rewrite history.
+Templates are TypeScript modules, not rows. Creating an itinerary **copies** phases, tasks, routines, and metrics into Postgres, so later edits to a template do not rewrite history. An itinerary that already exists keeps the old wording until you create a new one or use **Reiniciar** (that rebuilds phases and tasks from the current template and clears the log, actuals, clone batches, and photos).
 
 **Borrar** deletes the itinerary row. Phases, tasks, routines, metrics, actuals, daily logs, and clone batches go with it through `ON DELETE CASCADE`. Photo objects are deleted from `PhotoStorage` (local disk or S3) and from `stored_photos`.
 
@@ -150,6 +150,8 @@ Work:
 - Topping on day 50 when the plan starts from seed
 - Clone cuts every 14 days (the plan says every 2–3 weeks), starting on day 70 from seed, or on day 0 if “Start from seed” is unchecked
 - Root and medium refresh in a plastic pot every 5 months (the plan says every 4–6 months)
+
+Germination, only when the plan starts from seed, uses the napkin method: a plastic takeaway container (topper), a paper towel moistened with a spray, seeds, and a second sprayed towel on top. The lid stays half on, not pressed down, so some air gets in. It is a little greenhouse: high humidity without sitting in water. No light until the root shows. That text is on the germinación phase and on the day-0 task “Armar la germinación en servilleta”.
 
 Phases from seed: germinación (days 0–2), plántula, vegetativo, then an open **madre productiva** phase. The numeric goals (6 cuttings, 80% rooting, 8 clones a month, 25 cm, 6 nodes) are the example targets from issue #44. They are editable in the wizard and are not measurements from a grow. “Days to root” has no default target.
 
