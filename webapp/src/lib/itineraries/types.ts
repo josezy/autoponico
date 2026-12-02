@@ -38,6 +38,8 @@ export type PhaseTemplate = {
   endDay?: number | null;
   /** Calendar-year plans: month number 1–12. */
   month?: number;
+  /** When this parameter is a non-empty string, it replaces summary. */
+  summaryParam?: string;
   when?: ParameterWhen;
 };
 
@@ -49,6 +51,8 @@ export type TaskTemplate = {
   frequency: TaskFrequency;
   /** Keep a generated date only when its month is in this list. */
   duringMonths?: number[];
+  /** When this parameter is a non-empty string, it replaces details. */
+  detailsParam?: string;
   when?: ParameterWhen;
 };
 
@@ -76,11 +80,15 @@ export type RoutineTemplate = {
 export type TemplateParameter = {
   key: string;
   label: string;
-  type: 'text' | 'number' | 'select' | 'boolean';
+  type: 'text' | 'number' | 'select' | 'boolean' | 'textarea';
   required?: boolean;
   defaultValue?: string | number | boolean;
+  /** Reject longer text in the create API. Text defaults to 200, textarea to 2000. */
+  maxLength?: number;
   options?: { value: string; label: string }[];
   help?: string;
+  /** Hide the field unless this parameter has the given value. */
+  when?: ParameterWhen;
 };
 
 export type LogField =

@@ -1,5 +1,8 @@
 import type { CropPlanTemplate } from '../types';
 
+export const GERMINATION_METHOD =
+  '🌱 En un topper (recipiente plástico) pones una servilleta, la humedeces con spray, colocas las semillas y las cubres con otra servilleta, también humedecida con spray. Lo dejas medio tapado, sin presionar, aislado, con un poco de aire para que respire: efecto invernadero, humedad alta sin encharcar. Sin luz hasta que se vea la raíz.';
+
 /**
  * Mother plant kept vegetative for clone production.
  * Goals marked as examples come from the itineraries proposal (issue #44);
@@ -67,6 +70,15 @@ export const cannabisMotherTemplate: CropPlanTemplate = {
       defaultValue: true,
       help: 'Desmarca si la madre ya está en vegetativo. Los esquejes arrancan el día 0.',
     },
+    {
+      key: 'germinationMethod',
+      label: 'Método de germinación',
+      type: 'textarea',
+      maxLength: 2000,
+      defaultValue: GERMINATION_METHOD,
+      when: { parameter: 'includeEstablishment', equals: true },
+      help: 'Esto queda en la fase Germinación y en la tarea del día 0. Si lo dejas vacío, usamos el de la plantilla.',
+    },
   ],
   deriveParameters(parameters) {
     const fromSeed = parameters.includeEstablishment !== false;
@@ -76,7 +88,8 @@ export const cannabisMotherTemplate: CropPlanTemplate = {
     {
       key: 'germination',
       name: 'Germinación',
-      summary: '🌱 En un topper (recipiente plástico) pones una servilleta, la humedeces con spray, colocas las semillas y las cubres con otra servilleta, también humedecida con spray. Lo dejas medio tapado, sin presionar, aislado, con un poco de aire para que respire: efecto invernadero, humedad alta sin encharcar. Sin luz hasta que se vea la raíz.',
+      summary: GERMINATION_METHOD,
+      summaryParam: 'germinationMethod',
       goal: 'Raíz visible 🌱',
       startDay: 0,
       endDay: 3,
@@ -114,7 +127,8 @@ export const cannabisMotherTemplate: CropPlanTemplate = {
     {
       key: 'germinate',
       title: 'Armar la germinación en servilleta 🌱',
-      details: 'En un topper (recipiente plástico) pones una servilleta, la humedeces con spray, colocas las semillas y las cubres con otra servilleta, también humedecida con spray. Lo dejas medio tapado, sin presionar, aislado, con algo de entrada de aire para que respire. Funciona como efecto invernadero: humedad alta sin encharcar. Sin luz hasta que se vea la raíz.',
+      details: GERMINATION_METHOD,
+      detailsParam: 'germinationMethod',
       scheduleLabel: 'Día 0',
       frequency: { kind: 'once_on_day', day: 0 },
       when: { parameter: 'includeEstablishment', equals: true },

@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import { addDays } from './dates';
 import { expandTemplate } from './expand';
-import { cannabisMotherTemplate } from './templates/cannabis-mother';
+import { cannabisMotherTemplate, GERMINATION_METHOD } from './templates/cannabis-mother';
 import { hassAvocadoTemplate } from './templates/hass-avocado';
 import type { CropPlanTemplate } from './types';
 
@@ -40,6 +40,26 @@ test('cannabis from seed schedules establishment, cuts from day 70, and a 5-mont
   assert.equal(water[1].dueDate, '2026-01-03');
   assert.equal(plan.metrics.find((metric) => metric.metricKey === 'rooting-rate')?.expectedValue, 80);
   assert.equal(plan.routines.find((routine) => routine.routineKey === 'extra-light')?.enabled, true);
+});
+
+test('a written germination method replaces the phase and the day-0 task', () => {
+  const custom = 'Solo spray y servilleta, sin charco 🌱';
+  const plan = expandTemplate(cannabisMotherTemplate, {
+    ...YEAR,
+    parameters: { includeEstablishment: true, germinationMethod: custom },
+  });
+  assert.equal(plan.phases[0].summary, custom);
+  assert.equal(plan.tasks.find((task) => task.taskKey === 'germinate')?.details, custom);
+  assert.equal(plan.parameters.germinationMethod, custom);
+});
+
+test('a blank germination method keeps the napkin text from the template', () => {
+  const plan = expandTemplate(cannabisMotherTemplate, {
+    ...YEAR,
+    parameters: { includeEstablishment: true, germinationMethod: '   ' },
+  });
+  assert.equal(plan.phases[0].summary, GERMINATION_METHOD);
+  assert.equal(plan.tasks.find((task) => task.taskKey === 'germinate')?.details, GERMINATION_METHOD);
 });
 
 test('an existing cannabis mother skips establishment and cuts on day 0', () => {

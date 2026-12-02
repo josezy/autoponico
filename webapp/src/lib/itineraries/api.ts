@@ -73,7 +73,12 @@ export function readParameters(templateId: string, raw: unknown): Record<string,
         parameters[parameter.key] = value;
       }
     } else if (typeof value === 'string') {
-      parameters[parameter.key] = value.trim().slice(0, 200);
+      const max = parameter.maxLength ?? (parameter.type === 'textarea' ? 2000 : 200);
+      const trimmed = value.trim();
+      if (trimmed.length > max) {
+        throw new ValidationError(`${parameter.label} can be at most ${max} characters`);
+      }
+      parameters[parameter.key] = trimmed;
     }
   }
   return parameters;

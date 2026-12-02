@@ -151,7 +151,7 @@ Work:
 - Clone cuts every 14 days (the plan says every 2–3 weeks), starting on day 70 from seed, or on day 0 if “Start from seed” is unchecked
 - Root and medium refresh in a plastic pot every 5 months (the plan says every 4–6 months)
 
-Germination, only when the plan starts from seed, uses the napkin method: a plastic takeaway container (topper), a paper towel moistened with a spray, seeds, and a second sprayed towel on top. The lid stays half on, not pressed down, so some air gets in. It is a little greenhouse: high humidity without sitting in water. No light until the root shows. That text is on the germinación phase and on the day-0 task “Armar la germinación en servilleta”.
+Germination, only when the plan starts from seed, uses the napkin method: a plastic takeaway container (topper), a paper towel moistened with a spray, seeds, and a second sprayed towel on top. The lid stays half on, not pressed down, so some air gets in. It is a little greenhouse: high humidity without sitting in water. No light until the root shows. In the wizard that text is an editable field, **Método de germinación**, shown only while “Empieza desde semilla” is checked. It is stored as the `germinationMethod` parameter (at most 2000 characters). The germinación phase and the day-0 task use that text. A blank value falls back to the template. Restart keeps the parameter, so the same wording comes back with the new dates.
 
 Phases from seed: germinación (days 0–2), plántula, vegetativo, then an open **madre productiva** phase. The numeric goals (6 cuttings, 80% rooting, 8 clones a month, 25 cm, 6 nodes) are the example targets from issue #44. They are editable in the wizard and are not measurements from a grow. “Days to root” has no default target.
 

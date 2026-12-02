@@ -195,7 +195,7 @@ export function Wizard() {
               <label className="block text-sm font-semibold text-forest">Fecha de inicio
                 <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
               </label>
-              {template.parameters.map((parameter) => (
+              {template.parameters.filter((parameter) => !parameter.when || parameters[parameter.when.parameter] === parameter.when.equals).map((parameter) => (
                 <label key={parameter.key} className="block text-sm font-semibold text-forest">
                   {parameter.type === 'boolean' ? (
                     <span className="flex items-start gap-2 font-normal">
@@ -212,6 +212,13 @@ export function Wizard() {
                         <select value={String(parameters[parameter.key] ?? '')} onChange={(event) => setParameters((current) => ({ ...current, [parameter.key]: event.target.value }))}>
                           {parameter.options?.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                         </select>
+                      ) : parameter.type === 'textarea' ? (
+                        <textarea
+                          maxLength={parameter.maxLength ?? 2000}
+                          rows={5}
+                          value={String(parameters[parameter.key] ?? '')}
+                          onChange={(event) => setParameters((current) => ({ ...current, [parameter.key]: event.target.value }))}
+                        />
                       ) : (
                         <input type={parameter.type === 'number' ? 'number' : 'text'} value={String(parameters[parameter.key] ?? '')} onChange={(event) => setParameters((current) => ({ ...current, [parameter.key]: event.target.value }))} />
                       )}

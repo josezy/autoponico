@@ -48,6 +48,18 @@ async function main() {
     process.exit(1);
   }
 
+  const tooLong = await fetch(`${base}/api/itineraries`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      templateId: 'cannabis-mother',
+      name: 'Demasiado largo',
+      startDate: '2026-01-01',
+      parameters: { includeEstablishment: true, germinationMethod: 'x'.repeat(2001) },
+    }),
+  });
+  assert(tooLong.status === 400, `expected 400 for a long germination method, got ${tooLong.status}`);
+
   const created = await api('/api/itineraries', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -57,7 +69,7 @@ async function main() {
       startDate: '2026-01-01',
       location: 'Balcón de prueba',
       quantity: 1,
-      parameters: { includeEstablishment: true, genetics: 'Prueba' },
+      parameters: { includeEstablishment: true, genetics: 'Prueba', germinationMethod: 'Topper de prueba, servilleta y spray 🌱' },
     }),
   });
   const id = created.id;
@@ -78,6 +90,15 @@ async function main() {
   const client = new Client({ connectionString: process.env.DATABASE_URL });
   await client.connect();
   const beforeTasks = await client.query('SELECT count(*)::int AS n, min(due_date) AS first FROM itinerary_tasks WHERE itinerary_id = $1', [id]);
+  const method = await client.query(
+    `SELECT p.summary, t.details
+     FROM itinerary_phases p
+     JOIN itinerary_tasks t ON t.itinerary_id = p.itinerary_id AND t.task_key = 'germinate'
+     WHERE p.itinerary_id = $1 AND p.phase_key = 'germination'`,
+    [id],
+  );
+  assert(method.rows[0]?.summary === 'Topper de prueba, servilleta y spray 🌱', 'phase did not store the germination method');
+  assert(method.rows[0]?.details === 'Topper de prueba, servilleta y spray 🌱', 'day-0 task did not store the germination method');
 
   const restarted = await api(`/api/itineraries/${id}/restart`, {
     method: 'POST',
@@ -106,6 +127,11 @@ async function main() {
   assert(row.tasks > 0, 'restart created no tasks');
   assert(row.first_task >= '2026-06-01', `first task ${row.first_task} is before the new start`);
   assert(row.first_task !== beforeTasks.rows[0].first, 'task dates did not move');
+  const methodAfter = await client.query(
+    `SELECT p.summary FROM itinerary_phases p WHERE p.itinerary_id = $1 AND p.phase_key = 'germination'`,
+    [id],
+  );
+  assert(methodAfter.rows[0]?.summary === 'Topper de prueba, servilleta y spray 🌱', 'restart dropped the germination method');
   assert(!fs.existsSync(photoPath), 'photo file survived the restart');
 
   const uploadedAgain = await api(`/api/itineraries/${id}/photos`, { method: 'POST', body: form });

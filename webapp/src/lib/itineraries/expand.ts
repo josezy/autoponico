@@ -83,6 +83,14 @@ export function applyParameterDefaults(
   return merged;
 }
 
+function textFromParam(parameters: Record<string, unknown>, key: string | undefined, fallback: string): string {
+  if (!key) return fallback;
+  const value = parameters[key];
+  if (typeof value !== 'string') return fallback;
+  const trimmed = value.trim();
+  return trimmed || fallback;
+}
+
 function whenMatches(when: { parameter: string; equals: string | number | boolean } | undefined, parameters: Record<string, unknown>): boolean {
   if (!when) return true;
   return parameters[when.parameter] === when.equals;
@@ -236,7 +244,7 @@ function expandPhases(
         expanded.push({
           phaseKey: `${phase.key}-${year}`,
           name: phase.name,
-          summary: phase.summary,
+          summary: textFromParam(parameters, phase.summaryParam, phase.summary),
           tag: phase.tag ?? null,
           goal: phase.goal ?? null,
           sortOrder: year * 100 + phase.month,
@@ -256,7 +264,7 @@ function expandPhases(
     expanded.push({
       phaseKey: phase.key,
       name: phase.name,
-      summary: phase.summary,
+      summary: textFromParam(parameters, phase.summaryParam, phase.summary),
       tag: phase.tag ?? null,
       goal: phase.goal ?? null,
       sortOrder: index,
@@ -285,7 +293,7 @@ function expandTasks(
       expanded.push({
         taskKey: task.key,
         title: task.title,
-        details: task.details,
+        details: textFromParam(parameters, task.detailsParam, task.details),
         dueDate,
         scheduleLabel: task.scheduleLabel,
       });
