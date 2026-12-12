@@ -8,7 +8,6 @@ export const apiBaseUrl = process.env.TUYA_API_URL!;
 export const DEVICES = {
   fresas: 'eb1d005863986e4722kijt',
   'valvula-tanque': 'eb07e202668d3484fex0q1',
-  'luz-cannabis': 'ebc53a29ba4ed0d35btbig',
 } as const;
 
 export type DeviceKey = keyof typeof DEVICES;

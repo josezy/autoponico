@@ -11,7 +11,7 @@ import {
   TasmotaScheduleTimer,
 } from '@/lib/tasmota-timers';
 
-export type DeviceKey = 'valvula-tanque' | 'main-pump';
+export type DeviceKey = 'valvula-tanque' | 'main-pump' | 'luz-cannabis';
 type DevicePower = 'ON' | 'OFF' | 'UNKNOWN';
 
 export interface TasmotaDevice {
@@ -38,6 +38,7 @@ export interface TasmotaDeviceState {
 export const TASMOTA_DEVICES: TasmotaDevice[] = [
   { key: 'valvula-tanque', name: 'Valvula Tanque', topic: 'valvula-tanque' },
   { key: 'main-pump', name: 'Main Pump', topic: 'main-pump' },
+  { key: 'luz-cannabis', name: 'Luz Cannabis', topic: 'luz-cannabis' },
 ];
 
 const SUBSCRIPTIONS = [

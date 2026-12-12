@@ -6,7 +6,7 @@ import { TbPower } from "react-icons/tb";
 import { toast } from "react-toastify";
 import ToggleSwitch from './ToggleSwitch';
 
-type DeviceKey = 'fresas' | 'luz-cannabis';
+type DeviceKey = 'fresas';
 
 interface DeviceState {
   key: DeviceKey;
@@ -18,7 +18,6 @@ interface DeviceState {
 
 const devices: Array<{ key: DeviceKey; name: string }> = [
   { key: 'fresas', name: 'Fresas' },
-  { key: 'luz-cannabis', name: 'Luz Cannabis' },
 ];
 
 const SmartPlugControl = () => {

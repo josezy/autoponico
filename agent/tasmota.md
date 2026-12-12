@@ -81,7 +81,7 @@ The script sets Wi-Fi, MQTT (`FullTopic %prefix%/%topic%/`), timezone (`-5`), NT
 Go to Configuration → Configure Other → paste the template → check Activate → Save.
 
 ```
-{"NAME":"Sonoff Basic R4","GPIO":[0,0,0,0,224,0,288,0,0,32,0,0,0,0,0,0,0,0,0,0,0,0],"FLAG":0,"BASE":1}
+{"NAME":"Sonoff Basic R4","ARCH":"ESP32C3","GPIO":[0,0,0,0,224,0,288,0,0,32,0,0,0,0,0,0,0,0,0,0,0,0],"FLAG":0,"BASE":1}
 ```
 
 GPIO: Relay1 = GPIO4, **Led1** = GPIO6 (follows POWER; use `288`), Button1 = GPIO9.  
@@ -98,7 +98,7 @@ Note: blakadder’s `544` (LedLink) only indicates Wi‑Fi and stays off when co
 | Topic | Must match a key in `TASMOTA_DEVICES` in `webapp/src/hooks/useMqtt.tsx` |
 | Full Topic | `%prefix%/%topic%/` |
 
-Current Tasmota topics: `valvula-tanque`, `main-pump`.
+Current Tasmota topics: `valvula-tanque`, `main-pump`, `luz-cannabis`.
 
 Dashboard timer features (MQTT): TimedPower, PulseTime, Timer1–16 (schedules are loaded with an empty `Timers` command — not `STATUS 7`, which is clock/NTP only). Device NTP/time must be correct for schedules.
 

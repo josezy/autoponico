@@ -32,8 +32,10 @@ except ImportError:
 BAUD = 115200
 # GPIO4=Relay1(224), GPIO6=Led1(288) follows POWER, GPIO9=Button1(32).
 # LedLink(544) only shows Wi-Fi and stays off when connected.
+# ARCH is required on Tasmota 16+: without it the GPIO array is read as a legacy
+# layout and shifted (Relay1 lands as Switch_n on the wrong pin).
 BASIC_R4_TEMPLATE = (
-    '{"NAME":"Sonoff Basic R4",'
+    '{"NAME":"Sonoff Basic R4","ARCH":"ESP32C3",'
     '"GPIO":[0,0,0,0,224,0,288,0,0,32,0,0,0,0,0,0,0,0,0,0,0,0],'
     '"FLAG":0,"BASE":1}'
 )
@@ -476,10 +478,12 @@ def configure(
 
         name = friendly_name or topic
 
-        # Identity + time + MQTT (no restart yet)
+        # Identity + time + MQTT (no restart yet). SetOption36 0 disables boot-loop
+        # protection, which otherwise resets GPIO/template after our quick restarts.
         send_cmd(
             ser,
             "Backlog "
+            "SetOption36 0; "
             f"FriendlyName1 {name}; "
             f"DeviceName {name}; "
             f"Timezone {timezone}; "
