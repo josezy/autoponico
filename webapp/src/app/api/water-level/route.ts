@@ -4,6 +4,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { OnInterval, powerSamplesToOnIntervals, PowerSample } from '@/lib/pump-intervals';
 import { parseTimeRangeMs } from '@/lib/time-range';
 
+interface DevicePowerSample extends PowerSample {
+  device: string;
+}
+
 export interface DataPoint {
   time: string;
   value: number;
@@ -66,24 +70,24 @@ export async function GET(request: NextRequest) {
         |> sort(columns: ["_time"])
     `;
 
-    const pumpFilter = `
+    const powerFilter = `
         |> filter(fn: (r) =>
           r._measurement == "tasmota_event" and
           r._field == "state" and
-          r.device == "main-pump" and
           r.event == "power"
         )`;
 
-    const pumpFlux = `
+    // One table per device tag
+    const powerFlux = `
       from(bucket: "${dataConfig.bucket}")
-        |> range(start: ${timeRange})${pumpFilter}
+        |> range(start: ${timeRange})${powerFilter}
         |> sort(columns: ["_time"])
     `;
 
-    // Last state before the range, so a pump already ON at range start is drawn
-    const pumpPriorFlux = `
+    // Last state per device before the range, so a device already ON at range start is drawn
+    const powerPriorFlux = `
       from(bucket: "${dataConfig.bucket}")
-        |> range(start: 0, stop: ${timeRange})${pumpFilter}
+        |> range(start: 0, stop: ${timeRange})${powerFilter}
         |> last()
     `;
 
@@ -104,33 +108,46 @@ export async function GET(request: NextRequest) {
         });
       });
 
-    const toPowerSample = (record: Record<string, unknown>): PowerSample => ({
+    const toDeviceSample = (record: Record<string, unknown>): DevicePowerSample => ({
+      device: String(record.device),
       time: new Date(record._time as string),
       state: Number(record._value) === 1 ? 1 : 0,
     });
     // Bucket may not have tasmota_event yet; water level still works
-    const emptyOnPumpError = (err: unknown) => {
-      console.warn('Pump event query failed (returning empty intervals):', err);
-      return [] as PowerSample[];
+    const emptyOnPowerError = (err: unknown) => {
+      console.warn('Device power query failed (returning empty intervals):', err);
+      return [] as DevicePowerSample[];
     };
 
-    const [data, pumpSamples, pumpPrior] = await Promise.all([
+    const [data, powerSamples, powerPrior] = await Promise.all([
       queryRows(waterFlux, (record) => ({
         time: new Date(record._time as string).toISOString(),
         value: parseFloat(String(record._value)) || 0,
         _time: new Date(record._time as string),
       })),
-      queryRows(pumpFlux, toPowerSample).catch(emptyOnPumpError),
-      queryRows(pumpPriorFlux, toPowerSample).catch(emptyOnPumpError),
+      queryRows(powerFlux, toDeviceSample).catch(emptyOnPowerError),
+      queryRows(powerPriorFlux, toDeviceSample).catch(emptyOnPowerError),
     ]);
 
-    const pumpOnIntervals: OnInterval[] = powerSamplesToOnIntervals(
-      pumpSamples,
-      rangeEnd,
-      pumpPrior.length > 0 ? { state: pumpPrior[0].state, rangeStart } : undefined
-    );
+    const samplesByDevice = new Map<string, PowerSample[]>();
+    for (const { device, ...sample } of powerSamples) {
+      samplesByDevice.set(device, [...(samplesByDevice.get(device) ?? []), sample]);
+    }
+    const priorByDevice = new Map(powerPrior.map((sample) => [sample.device, sample.state]));
 
-    return NextResponse.json({ data, pumpOnIntervals });
+    const deviceOnIntervals: Record<string, OnInterval[]> = {};
+    const devices = new Set([...samplesByDevice.keys(), ...priorByDevice.keys()]);
+    devices.forEach((device) => {
+      const prior = priorByDevice.get(device);
+      const intervals = powerSamplesToOnIntervals(
+        samplesByDevice.get(device) ?? [],
+        rangeEnd,
+        prior === undefined ? undefined : { state: prior, rangeStart }
+      );
+      if (intervals.length > 0) deviceOnIntervals[device] = intervals;
+    });
+
+    return NextResponse.json({ data, deviceOnIntervals });
   } catch (error) {
     console.error('Water level API error:', error);
     return NextResponse.json(

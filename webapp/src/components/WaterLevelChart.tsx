@@ -13,6 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { TASMOTA_DEVICES } from '@/hooks/useMqtt';
 import { parseTimeRangeMs } from '@/lib/time-range';
 import TimeRangeSelector from './TimeRangeSelector';
 
@@ -21,7 +22,7 @@ interface ChartPoint {
   value: number | null;
 }
 
-interface PumpOnInterval {
+interface OnInterval {
   start: string;
   end: string;
 }
@@ -30,6 +31,28 @@ interface ChartInterval {
   x1: number;
   x2: number;
 }
+
+interface DeviceLane {
+  device: string;
+  name: string;
+  color: string;
+  /** Lane band in Y-axis units (below 0, under the water-level plot). */
+  y1: number;
+  y2: number;
+  intervals: ChartInterval[];
+}
+
+const DEVICE_COLORS: Record<string, { color: string; label: string }> = {
+  'main-pump': { color: '#f59e0b', label: 'Amber' },
+  'valvula-tanque': { color: '#0ea5e9', label: 'Blue' },
+  'luz-cannabis': { color: '#a855f7', label: 'Purple' },
+};
+const FALLBACK_COLOR = { color: '#6b7280', label: 'Gray' };
+
+/** Lane height and gap, in Y-axis units (water level spans 0–100). */
+const LANE_HEIGHT = 5;
+const LANE_GAP = 2;
+const WATER_TICKS = [0, 25, 50, 75, 100];
 
 function rangeMsOrDefault(timeRange: string): number {
   return parseTimeRangeMs(timeRange) ?? 24 * 60 * 60 * 1000;
@@ -69,22 +92,56 @@ function toChartPoints(
 }
 
 function toChartIntervals(
-  intervals: PumpOnInterval[],
+  intervals: OnInterval[],
   domainStart: number,
   domainEnd: number
 ): ChartInterval[] {
+  // Keep short runs (e.g. a 5 min pump cycle on a 7d view) visible
+  const minWidth = (domainEnd - domainStart) * 0.003;
   return intervals
     .map((interval) => {
       const x1 = Math.max(new Date(interval.start).getTime(), domainStart);
       const x2 = Math.min(new Date(interval.end).getTime(), domainEnd);
       return { x1, x2 };
     })
-    .filter((interval) => interval.x2 > interval.x1);
+    .filter((interval) => interval.x2 > interval.x1)
+    .map(({ x1, x2 }) => ({ x1, x2: Math.min(Math.max(x2, x1 + minWidth), domainEnd) }));
+}
+
+/** One lane per device with ON time in view, in dashboard device order. */
+function toDeviceLanes(
+  deviceOnIntervals: Record<string, OnInterval[]>,
+  domainStart: number,
+  domainEnd: number
+): DeviceLane[] {
+  const known = TASMOTA_DEVICES.map((device) => device.key as string);
+  const devices = Object.keys(deviceOnIntervals).sort((a, b) => {
+    const ia = known.indexOf(a);
+    const ib = known.indexOf(b);
+    return (ia === -1 ? known.length : ia) - (ib === -1 ? known.length : ib) || a.localeCompare(b);
+  });
+
+  return devices
+    .map((device) => ({
+      device,
+      intervals: toChartIntervals(deviceOnIntervals[device], domainStart, domainEnd),
+    }))
+    .filter((lane) => lane.intervals.length > 0)
+    .map((lane, index) => {
+      const y2 = -LANE_GAP - index * (LANE_HEIGHT + LANE_GAP);
+      return {
+        ...lane,
+        name: TASMOTA_DEVICES.find((d) => d.key === lane.device)?.name ?? lane.device,
+        color: (DEVICE_COLORS[lane.device] ?? FALLBACK_COLOR).color,
+        y1: y2 - LANE_HEIGHT,
+        y2,
+      };
+    });
 }
 
 const WaterLevelChart: React.FC = () => {
   const [data, setData] = useState<ChartPoint[]>([]);
-  const [pumpOnIntervals, setPumpOnIntervals] = useState<PumpOnInterval[]>([]);
+  const [deviceOnIntervals, setDeviceOnIntervals] = useState<Record<string, OnInterval[]>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [timeRange, setTimeRange] = useState('-24h');
@@ -104,7 +161,7 @@ const WaterLevelChart: React.FC = () => {
 
       const result = await response.json();
       setData(toChartPoints(result.data ?? [], gapThresholdMs(timeRange)));
-      setPumpOnIntervals(result.pumpOnIntervals ?? []);
+      setDeviceOnIntervals(result.deviceOnIntervals ?? {});
       setLastUpdated(new Date());
     } catch (err) {
       console.error('Failed to fetch water level data:', err);
@@ -121,9 +178,10 @@ const WaterLevelChart: React.FC = () => {
   const rangeMs = rangeMsOrDefault(timeRange);
   const domainEnd = lastUpdated?.getTime() ?? Date.now();
   const domainStart = domainEnd - rangeMs;
-  const chartIntervals = toChartIntervals(pumpOnIntervals, domainStart, domainEnd);
-  const hasChart = data.length > 0 || chartIntervals.length > 0;
-  // Recharts needs points for the time scale when only pump bands exist
+  const lanes = toDeviceLanes(deviceOnIntervals, domainStart, domainEnd);
+  const yMin = lanes.length > 0 ? lanes[lanes.length - 1].y1 : 0;
+  const hasChart = data.length > 0 || lanes.length > 0;
+  // Recharts needs points for the time scale when only device lanes exist
   const chartData =
     data.length > 0
       ? data
@@ -184,11 +242,20 @@ const WaterLevelChart: React.FC = () => {
       {lastUpdated && (
         <div className="text-xs text-gray-500 mb-2">
           Last updated: {lastUpdated.toLocaleTimeString()}
-          {chartIntervals.length > 0 && (
-            <span className="ml-3 text-amber-700">
-              Amber bands = main pump ON
+        </div>
+      )}
+
+      {lanes.length > 0 && (
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 mb-2">
+          {lanes.map((lane) => (
+            <span key={lane.device} className="inline-flex items-center gap-1.5">
+              <span
+                className="inline-block w-3 h-3 rounded-sm"
+                style={{ backgroundColor: lane.color }}
+              />
+              {(DEVICE_COLORS[lane.device] ?? FALLBACK_COLOR).label} = {lane.name} ON
             </span>
-          )}
+          ))}
         </div>
       )}
 
@@ -227,7 +294,9 @@ const WaterLevelChart: React.FC = () => {
                 tick={{ fill: '#666' }}
               />
               <YAxis
-                domain={[0, 100]}
+                domain={[yMin, 100]}
+                ticks={WATER_TICKS}
+                allowDataOverflow
                 stroke="#666"
                 fontSize={12}
                 tick={{ fill: '#666' }}
@@ -247,17 +316,21 @@ const WaterLevelChart: React.FC = () => {
                   fontSize: '12px',
                 }}
               />
-              {chartIntervals.map((interval) => (
-                <ReferenceArea
-                  key={`${interval.x1}-${interval.x2}`}
-                  x1={interval.x1}
-                  x2={interval.x2}
-                  strokeOpacity={0}
-                  fill="#f59e0b"
-                  fillOpacity={0.18}
-                  ifOverflow="hidden"
-                />
-              ))}
+              {lanes.flatMap((lane) =>
+                lane.intervals.map((interval) => (
+                  <ReferenceArea
+                    key={`${lane.device}-${interval.x1}-${interval.x2}`}
+                    x1={interval.x1}
+                    x2={interval.x2}
+                    y1={lane.y1}
+                    y2={lane.y2}
+                    strokeOpacity={0}
+                    fill={lane.color}
+                    fillOpacity={0.85}
+                    ifOverflow="hidden"
+                  />
+                ))
+              )}
               <Line
                 type="monotone"
                 dataKey="value"
