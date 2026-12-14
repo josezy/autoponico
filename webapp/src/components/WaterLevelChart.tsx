@@ -3,7 +3,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ImSpinner9 } from 'react-icons/im';
 import { TbReload } from 'react-icons/tb';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceArea,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { parseTimeRangeMs } from '@/lib/time-range';
 import TimeRangeSelector from './TimeRangeSelector';
 
 interface ChartPoint {
@@ -11,20 +21,23 @@ interface ChartPoint {
   value: number | null;
 }
 
-function parseTimeRangeMs(timeRange: string): number {
-  const match = /^-?(\d+)([mhd])$/.exec(timeRange);
-  if (!match) return 24 * 60 * 60 * 1000;
+interface PumpOnInterval {
+  start: string;
+  end: string;
+}
 
-  const amount = Number(match[1]);
-  const unit = match[2];
-  if (unit === 'm') return amount * 60 * 1000;
-  if (unit === 'h') return amount * 60 * 60 * 1000;
-  return amount * 24 * 60 * 60 * 1000;
+interface ChartInterval {
+  x1: number;
+  x2: number;
+}
+
+function rangeMsOrDefault(timeRange: string): number {
+  return parseTimeRangeMs(timeRange) ?? 24 * 60 * 60 * 1000;
 }
 
 /** Break the line when consecutive samples are farther apart than this. */
 function gapThresholdMs(timeRange: string): number {
-  const rangeMs = parseTimeRangeMs(timeRange);
+  const rangeMs = rangeMsOrDefault(timeRange);
   // ~1/96 of the window (15m for 24h), clamped to [1m, 1h]
   return Math.min(Math.max(rangeMs / 96, 60 * 1000), 60 * 60 * 1000);
 }
@@ -55,8 +68,23 @@ function toChartPoints(
   return withGaps;
 }
 
+function toChartIntervals(
+  intervals: PumpOnInterval[],
+  domainStart: number,
+  domainEnd: number
+): ChartInterval[] {
+  return intervals
+    .map((interval) => {
+      const x1 = Math.max(new Date(interval.start).getTime(), domainStart);
+      const x2 = Math.min(new Date(interval.end).getTime(), domainEnd);
+      return { x1, x2 };
+    })
+    .filter((interval) => interval.x2 > interval.x1);
+}
+
 const WaterLevelChart: React.FC = () => {
   const [data, setData] = useState<ChartPoint[]>([]);
+  const [pumpOnIntervals, setPumpOnIntervals] = useState<PumpOnInterval[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [timeRange, setTimeRange] = useState('-24h');
@@ -76,6 +104,7 @@ const WaterLevelChart: React.FC = () => {
 
       const result = await response.json();
       setData(toChartPoints(result.data ?? [], gapThresholdMs(timeRange)));
+      setPumpOnIntervals(result.pumpOnIntervals ?? []);
       setLastUpdated(new Date());
     } catch (err) {
       console.error('Failed to fetch water level data:', err);
@@ -89,9 +118,19 @@ const WaterLevelChart: React.FC = () => {
     fetchData();
   }, [fetchData]);
 
-  const rangeMs = parseTimeRangeMs(timeRange);
+  const rangeMs = rangeMsOrDefault(timeRange);
   const domainEnd = lastUpdated?.getTime() ?? Date.now();
   const domainStart = domainEnd - rangeMs;
+  const chartIntervals = toChartIntervals(pumpOnIntervals, domainStart, domainEnd);
+  const hasChart = data.length > 0 || chartIntervals.length > 0;
+  // Recharts needs points for the time scale when only pump bands exist
+  const chartData =
+    data.length > 0
+      ? data
+      : [
+          { timestamp: domainStart, value: null },
+          { timestamp: domainEnd, value: null },
+        ];
 
   const formatTick = (timestamp: number) => {
     const date = new Date(timestamp);
@@ -145,6 +184,11 @@ const WaterLevelChart: React.FC = () => {
       {lastUpdated && (
         <div className="text-xs text-gray-500 mb-2">
           Last updated: {lastUpdated.toLocaleTimeString()}
+          {chartIntervals.length > 0 && (
+            <span className="ml-3 text-amber-700">
+              Amber bands = main pump ON
+            </span>
+          )}
         </div>
       )}
 
@@ -161,16 +205,16 @@ const WaterLevelChart: React.FC = () => {
         </div>
       )}
 
-      {!loading && !error && data.length === 0 && (
+      {!loading && !error && !hasChart && (
         <div className="text-center py-8 text-gray-500">
           No data available for the selected time range
         </div>
       )}
 
-      {!loading && !error && data.length > 0 && (
+      {!loading && !error && hasChart && (
         <div className="h-80">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+            <LineChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
               <XAxis
                 dataKey="timestamp"
@@ -203,6 +247,17 @@ const WaterLevelChart: React.FC = () => {
                   fontSize: '12px',
                 }}
               />
+              {chartIntervals.map((interval) => (
+                <ReferenceArea
+                  key={`${interval.x1}-${interval.x2}`}
+                  x1={interval.x1}
+                  x2={interval.x2}
+                  strokeOpacity={0}
+                  fill="#f59e0b"
+                  fillOpacity={0.18}
+                  ifOverflow="hidden"
+                />
+              ))}
               <Line
                 type="monotone"
                 dataKey="value"
