@@ -16,7 +16,8 @@ greenhouse (Raspberry Pi)
     ▼
 rata (edge VPS)
     ├── Caddy         :80/:443  (TLS + reverse proxy)
-    ├── ws-server     :3000     (WebSocket / MQTT bridge)
+    ├── ws-server     :3000     (WebSocket / MQTT bridge, Aedes :1883)
+    ├── Telegraf      (MQTT → Influx; localhost:1883)
     └── InfluxDB      :8086
     │
     ▼
@@ -42,6 +43,55 @@ SSH aliases (local `~/.ssh/config`): `rata`, `greenhouse`.
 | Repo Caddy file | `/root/autoponico/caddy.json` |
 | `/etc/caddy.json` | symlink → `/root/autoponico/caddy.json` |
 | ws-server | `/root/autoponico/ws-server` (historically `nodemon`/`ts-node main.ts` in a long-lived shell) |
+| Telegraf | systemd `telegraf-autoponico`; config `/root/autoponico/telegraf/telegraf.conf`; secrets `/etc/telegraf/telegraf.env` |
+| InfluxDB | `:8086` (public via Caddy); ESP writes `cultivo`; Telegraf writes `tasmota_event` |
+
+### Telegraf on rata (Tasmota event history)
+
+Subscribes to Aedes on `127.0.0.1:1883` (`stat/+/POWER`, `tele/+/LWT`) and writes measurement `tasmota_event` into the same Influx org/bucket as the webapp. Details: [telegraf/README.md](../telegraf/README.md).
+
+**One-time install**
+
+```bash
+ssh rata
+# Install Telegraf binary (apt key/repo may fail on older hosts), e.g.:
+#   VER=1.34.3; ARCH=$(dpkg --print-architecture)
+#   curl -fsSL -o /tmp/telegraf.tgz \
+#     "https://dl.influxdata.com/telegraf/releases/telegraf-${VER}_linux_${ARCH}.tar.gz"
+#   tar -C /tmp -xzf /tmp/telegraf.tgz
+#   install -m 755 /tmp/telegraf-${VER}/usr/bin/telegraf /usr/local/bin/telegraf
+# Or InfluxData apt: https://docs.influxdata.com/telegraf/v1/install/
+
+sudo mkdir -p /etc/telegraf
+sudo cp /root/autoponico/telegraf/telegraf.env.example /etc/telegraf/telegraf.env
+sudo chmod 600 /etc/telegraf/telegraf.env
+# Edit /etc/telegraf/telegraf.env — same org/bucket as Vercel INFLUXDB_DATA_*
+# Prefer INFLUX_URL=http://127.0.0.1:8086; token needs write access to the bucket
+
+sudo cp /root/autoponico/telegraf/telegraf-autoponico.service /etc/systemd/system/
+# Unit ExecStart uses /usr/local/bin/telegraf — change if apt installed to /usr/bin/telegraf
+sudo systemctl daemon-reload
+sudo systemctl enable --now telegraf-autoponico
+sudo systemctl status telegraf-autoponico --no-pager
+```
+
+**After `telegraf/` changes on main**
+
+```bash
+ssh rata
+cd /root/autoponico && git fetch origin && git reset --hard origin/main
+sudo systemctl restart telegraf-autoponico
+```
+
+**Verify ingest**
+
+```bash
+# Toggle main-pump from the dashboard, then in Influx UI / CLI:
+#   from(bucket: "…")
+#     |> range(start: -15m)
+#     |> filter(fn: (r) => r._measurement == "tasmota_event")
+journalctl -u telegraf-autoponico -n 50 --no-pager
+```
 
 **Camera routes in Caddy** (from `caddy.json`):
 
@@ -84,8 +134,9 @@ git reset --hard origin/main   # keep clone clean; don't leave hand-edited caddy
 cp /root/autoponico/caddy.json /var/snap/caddy/common/caddy.json
 caddy reload --config /var/snap/caddy/common/caddy.json
 # Restart ws-server only if ws-server/ changed (see process/session that runs it)
+# Restart Telegraf if telegraf/ changed:
+#   sudo systemctl restart telegraf-autoponico
 ```
-
 **greenhouse**
 
 ```bash
@@ -108,7 +159,7 @@ sudo systemctl restart ptz-proxy   # if raspberry-pi/ptz-proxy.py changed
 ssh greenhouse 'systemctl is-active go2rtc ptz-proxy; sudo systemctl status ptz-proxy --no-pager | head -20'
 
 # rata
-ssh rata 'systemctl is-active snap.caddy.server.service; cd /root/autoponico && git status -sb'
+ssh rata 'systemctl is-active snap.caddy.server.service telegraf-autoponico; cd /root/autoponico && git status -sb'
 ```
 
 ## What not to do
@@ -123,6 +174,7 @@ ssh rata 'systemctl is-active snap.caddy.server.service; cd /root/autoponico && 
 | Path | Purpose |
 |------|---------|
 | `caddy.json` | Public reverse-proxy routes |
+| `telegraf/` | MQTT → Influx (`tasmota_event`); systemd unit + env example |
 | `raspberry-pi/ptz-proxy.py` | Multi-camera ONVIF PTZ (`src` query param) |
 | `raspberry-pi/setup.sh` | Initial Pi install (go2rtc + ptz-proxy units) |
 | `webapp/src/components/CameraPlayer.tsx` | Stream iframe + PTZ client |

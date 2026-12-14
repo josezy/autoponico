@@ -100,6 +100,8 @@ Note: blakadder’s `544` (LedLink) only indicates Wi‑Fi and stays off when co
 
 Current Tasmota topics: `valvula-tanque`, `main-pump`, `luz-cannabis`.
 
+**Event history:** devices do not store history. On `rata`, Telegraf subscribes to `stat/+/POWER` and `tele/+/LWT` and writes Influx measurement `tasmota_event` (see [telegraf/README.md](../telegraf/README.md) and [infrastructure.md](infrastructure.md)). The dashboard uses that for pump overlays on the water-level chart.
+
 Dashboard timer features (MQTT): TimedPower, PulseTime, Timer1–16 (schedules are loaded with an empty `Timers` command — not `STATUS 7`, which is clock/NTP only). Device NTP/time must be correct for schedules.
 
 ## Troubleshooting

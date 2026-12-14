@@ -1,0 +1,17 @@
+[Unit]
+Description=Telegraf (Autoponico Tasmota MQTT → Influx)
+Documentation=file:///root/autoponico/telegraf/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+EnvironmentFile=-/etc/telegraf/telegraf.env
+# Config from git clone; secrets from EnvironmentFile above
+ExecStart=/usr/local/bin/telegraf --config /root/autoponico/telegraf/telegraf.conf
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

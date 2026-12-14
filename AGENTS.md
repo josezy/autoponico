@@ -11,6 +11,7 @@ Cross-tool entrypoint for coding agents working in this repo.
 | `raspberry-pi/` | go2rtc + ONVIF PTZ proxy (runs on `greenhouse`) |
 | `arduino/` | ESP32 firmware |
 | `caddy.json` | Caddy routes on `rata` (source of truth in git) |
+| `telegraf/` | MQTT → Influx on `rata` (Tasmota event history) |
 | `agent/` | Longer ops/reference docs for agents |
 
 ## Before changing deploy/runtime
