@@ -52,7 +52,10 @@ const FALLBACK_COLOR = { color: '#6b7280', label: 'Gray' };
 /** Lane height and gap, in Y-axis units (water level spans 0–100). */
 const LANE_HEIGHT = 5;
 const LANE_GAP = 2;
-const WATER_TICKS = [0, 25, 50, 75, 100];
+const WATER_TICK_STEP = 25;
+/** Y-axis top grows past 100% when readings overshoot, capped so outliers don't squash the plot. */
+const Y_MAX_FLOOR = 100;
+const Y_MAX_CAP = 150;
 
 function rangeMsOrDefault(timeRange: string): number {
   return parseTimeRangeMs(timeRange) ?? 24 * 60 * 60 * 1000;
@@ -180,6 +183,15 @@ const WaterLevelChart: React.FC = () => {
   const domainStart = domainEnd - rangeMs;
   const lanes = toDeviceLanes(deviceOnIntervals, domainStart, domainEnd);
   const yMin = lanes.length > 0 ? lanes[lanes.length - 1].y1 : 0;
+  const maxValue = data.reduce((max, point) => Math.max(max, point.value ?? 0), 0);
+  const yMax = Math.min(
+    Math.max(Math.ceil(maxValue / WATER_TICK_STEP) * WATER_TICK_STEP, Y_MAX_FLOOR),
+    Y_MAX_CAP
+  );
+  const waterTicks = Array.from(
+    { length: yMax / WATER_TICK_STEP + 1 },
+    (_, i) => i * WATER_TICK_STEP
+  );
   const hasChart = data.length > 0 || lanes.length > 0;
   // Recharts needs points for the time scale when only device lanes exist
   const chartData =
@@ -294,8 +306,8 @@ const WaterLevelChart: React.FC = () => {
                 tick={{ fill: '#666' }}
               />
               <YAxis
-                domain={[yMin, 100]}
-                ticks={WATER_TICKS}
+                domain={[yMin, yMax]}
+                ticks={waterTicks}
                 allowDataOverflow
                 stroke="#666"
                 fontSize={12}
