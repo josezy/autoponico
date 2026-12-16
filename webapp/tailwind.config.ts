@@ -8,6 +8,17 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        nunito: ['var(--font-nunito)', 'Nunito', 'sans-serif'],
+      },
+      colors: {
+        forest: '#1B5E20',
+        leaf: '#43A047',
+        mist: '#E8F5E9',
+      },
+      boxShadow: {
+        card: '0 10px 30px rgba(27, 94, 32, 0.06)',
+      },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
         'gradient-conic':
